@@ -11,6 +11,8 @@ export function createEnemies(scene, arena) {
     let nextWaveTimer = waveBreakTime;
     // Таймеры отложенного появления роботов: нужны, чтобы уметь их отменять.
     let spawnTimers = [];
+    // Первая волна выпускается не при загрузке страницы, а когда игрок начал игру
+    let firstWaveStarted = false;
 
     // Стрельба робота: полсекунды целится (глаз светится — это предупреждение игроку),
     // потом выстрел и две секунды перезарядки. Урон за одно попадание задаёт игра — 10.
@@ -29,7 +31,11 @@ export function createEnemies(scene, arena) {
     const headMat = new THREE.MeshStandardMaterial({ color: 0xcc6600, roughness: 0.3, metalness: 0.8 });
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
     const limbMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.5, metalness: 0.9 });
-    const eyeGlowMat = new THREE.MeshBasicMaterial({ color: 0xff0000, emissive: 0xff0000, emissiveIntensity: 0.5 });
+    // Светящийся глаз: emissive есть только у MeshStandardMaterial, у MeshBasicMaterial
+    // такого свойства нет — three.js ругался в консоль, и свечение не работало
+    const eyeGlowMat = new THREE.MeshStandardMaterial({
+        color: 0xff2200, emissive: 0xff2200, emissiveIntensity: 1.5, roughness: 0.4
+    });
 
     function spawnEnemy(x, z) {
         const enemyGroup = new THREE.Group();
@@ -76,6 +82,8 @@ export function createEnemies(scene, arena) {
             shootCooldown: 0,
             shootPrepTime: 0,
             canSeePlayer: false,
+            avoidSide: 0,      // стороной обхода ящика робот определяется при первой помехе
+            stuckTime: 0,      // сколько времени подряд не может сдвинуться
             isDead: false
         });
     }
@@ -120,6 +128,13 @@ export function createEnemies(scene, arena) {
     function update(delta, playerPos, playerCollider) {
         // Сколько попаданий по игроку случилось за этот кадр: игра отнимет по 10 за каждое
         let playerHits = 0;
+
+        // Первую волну выпускаем при первом же обновлении, то есть когда игрок начал игру.
+        // Раньше роботы стояли на арене ещё на стартовом экране.
+        if (!firstWaveStarted) {
+            firstWaveStarted = true;
+            startWave();
+        }
 
         // Волны. Пока арена пуста — идёт перерыв перед следующей волной. Как только
         // роботы появились, отсчёт перерыва начинается заново: так он честно считается
@@ -205,10 +220,52 @@ export function createEnemies(scene, arena) {
             const eye = enemy.mesh.children[2];
             eye.material = enemy.shootPrepTime > 0 ? eyeGlowMat : eyeMat;
 
-            // Движение к игроку, если не видит или далеко
+            // Движение к игроку, если не видит или далеко.
+            // Прямо не пройти — обходим ящик: шагаем вбок по одной оси полным шагом.
+            // Сторона обхода выбирается один раз и держится, иначе робот дёргается на месте:
+            // у бокового шага есть крошечная составляющая вперёд, и она упирается в ящик.
             if (!enemy.canSeePlayer || distanceToPlayer > 15) {
                 dirToPlayer.normalize();
-                enemyPos.addScaledVector(dirToPlayer, enemy.speed * delta);
+                const step = enemy.speed * delta;
+                const dirX = dirToPlayer.x;
+                const dirZ = dirToPlayer.z;
+                const robotRadius = 0.5;
+                const stepX = dirX * step;
+                const stepZ = dirZ * step;
+                const freeAt = (x, z) => !arena.checkCollision(new THREE.Vector3(x, 0, z), robotRadius);
+
+                if (freeAt(enemyPos.x + stepX, enemyPos.z + stepZ)) {
+                    enemyPos.x += stepX;
+                    enemyPos.z += stepZ;
+                    enemy.stuckTime = 0;
+                } else {
+                    if (!enemy.avoidSide) enemy.avoidSide = Math.random() < 0.5 ? -1 : 1;
+                    // Сторона строго одна: любая попытка выбирать её «по ситуации» даёт
+                    // петлю — робот шагает вбок, разворачивается и возвращается назад.
+                    const side = enemy.avoidSide;
+                    const moved = (dx, dz) => {
+                        enemyPos.x += dx;
+                        enemyPos.z += dz;
+                        enemy.stuckTime = 0;
+                    };
+
+                    if (freeAt(enemyPos.x + side * step, enemyPos.z)) {
+                        moved(side * step, 0);                       // вбок по X
+                    } else if (freeAt(enemyPos.x, enemyPos.z - side * step)) {
+                        moved(0, -side * step);                      // вбок по Z
+                    } else if (freeAt(enemyPos.x + stepX, enemyPos.z)) {
+                        moved(stepX, 0);                             // скользим по X
+                    } else if (freeAt(enemyPos.x, enemyPos.z + stepZ)) {
+                        moved(0, stepZ);                             // скользим по Z
+                    } else {
+                        // зажали со всех сторон — через секунду пробуем обходить с другой стороны
+                        enemy.stuckTime += delta;
+                        if (enemy.stuckTime > 1.0) {
+                            enemy.avoidSide = -enemy.avoidSide;
+                            enemy.stuckTime = 0;
+                        }
+                    }
+                }
             }
         });
 
@@ -258,11 +315,9 @@ export function createEnemies(scene, arena) {
         enemiesInWave = 3;
         nextWaveTimer = waveBreakTime;
         // Новая игра начинается сразу с первой волны — три робота, а не пустая арена
+        firstWaveStarted = true;
         startWave();
     }
-
-    // Начинаем первую волну
-    startWave();
 
     return {
         update,
