@@ -107,14 +107,32 @@ export function createPlayer(camera, controls, arena) {
 
             camera.position.y = currentHeight;
 
-            // Перемещение с проверкой коллизий
-            const oldPosition = camera.position.clone();
+            // Перемещение с проверкой коллизий.
+            // Если пройти целиком нельзя, пробуем оси по отдельности: тогда игрок
+            // скользит вдоль стены или ящика, а не застревает в них.
+            const startX = camera.position.x;
+            const startZ = camera.position.z;
 
             controls.moveRight(-velocity.x * delta);
             controls.moveForward(-velocity.z * delta);
 
             if (arena.checkCollision(camera.position, playerRadius)) {
-                camera.position.copy(oldPosition);
+                const deltaX = camera.position.x - startX;
+                const deltaZ = camera.position.z - startZ;
+
+                // только по X
+                camera.position.x = startX + deltaX;
+                camera.position.z = startZ;
+                if (arena.checkCollision(camera.position, playerRadius)) {
+                    // только по Z
+                    camera.position.x = startX;
+                    camera.position.z = startZ + deltaZ;
+                    if (arena.checkCollision(camera.position, playerRadius)) {
+                        // обе оси перекрыты — стоим на месте
+                        camera.position.x = startX;
+                        camera.position.z = startZ;
+                    }
+                }
             }
         },
 
