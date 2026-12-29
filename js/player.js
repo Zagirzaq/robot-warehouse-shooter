@@ -23,7 +23,9 @@ export function createPlayer(camera, controls, arena) {
     let canJump = false;
 
     const gravity = 30.0;
-    const jumpSpeed = 10.0;
+    // Прыжка хватает, чтобы заскочить на ящик высотой 3 метра: камера поднимается
+    // с 1.6 до ~5.1, а для ящика в 3 м нужно 4.6
+    const jumpSpeed = 15.0;
     let verticalVelocity = 0;
     let currentHeight = playerHeight;
 
@@ -110,24 +112,26 @@ export function createPlayer(camera, controls, arena) {
             // Перемещение с проверкой коллизий.
             // Если пройти целиком нельзя, пробуем оси по отдельности: тогда игрок
             // скользит вдоль стены или ящика, а не застревает в них.
+            // feetY — где ноги: ящик ниже ног движению не мешает (по нему идём сверху).
+            const feetY = currentHeight - playerHeight;
             const startX = camera.position.x;
             const startZ = camera.position.z;
 
             controls.moveRight(-velocity.x * delta);
             controls.moveForward(-velocity.z * delta);
 
-            if (arena.checkCollision(camera.position, playerRadius)) {
+            if (arena.checkCollision(camera.position, playerRadius, feetY)) {
                 const deltaX = camera.position.x - startX;
                 const deltaZ = camera.position.z - startZ;
 
                 // только по X
                 camera.position.x = startX + deltaX;
                 camera.position.z = startZ;
-                if (arena.checkCollision(camera.position, playerRadius)) {
+                if (arena.checkCollision(camera.position, playerRadius, feetY)) {
                     // только по Z
                     camera.position.x = startX;
                     camera.position.z = startZ + deltaZ;
-                    if (arena.checkCollision(camera.position, playerRadius)) {
+                    if (arena.checkCollision(camera.position, playerRadius, feetY)) {
                         // обе оси перекрыты — стоим на месте
                         camera.position.x = startX;
                         camera.position.z = startZ;

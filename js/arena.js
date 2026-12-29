@@ -91,10 +91,12 @@ export function createArena(scene) {
         wall.castShadow = true;
         scene.add(wall);
 
-        // Добавляем в коллизии
+        // Добавляем в коллизии. Стена не «запрыгиваемая»: на неё нельзя залезть,
+        // поэтому она не участвует в расчёте высоты пола под ногами.
         colliders.push({
             min: new THREE.Vector3(x - width/2, 0, z - depth/2),
-            max: new THREE.Vector3(x + width/2, height, z + depth/2)
+            max: new THREE.Vector3(x + width/2, height, z + depth/2),
+            climbable: false
         });
     }
 
@@ -127,7 +129,8 @@ export function createArena(scene) {
 
         colliders.push({
             min: new THREE.Vector3(b.x - b.w/2, 0, b.z - b.d/2),
-            max: new THREE.Vector3(b.x + b.w/2, b.h, b.z + b.d/2)
+            max: new THREE.Vector3(b.x + b.w/2, b.h, b.z + b.d/2),
+            climbable: true
         });
     });
 
@@ -140,6 +143,8 @@ export function createArena(scene) {
             let groundY = playerHeight; // Базовая высота пола (1.6)
             for (let i = 0; i < colliders.length; i++) {
                 const c = colliders[i];
+                // На стену залезть нельзя — она не считается полом
+                if (c.climbable === false) continue;
                 // Проверяем, находится ли игрок над ящиком по горизонтали
                 if (x >= c.min.x - 0.3 && x <= c.max.x + 0.3 && z >= c.min.z - 0.3 && z <= c.max.z + 0.3) {
                     // Если высота ящика выше текущего пола и игрок находится над ним
@@ -152,7 +157,9 @@ export function createArena(scene) {
             return groundY;
         },
 
-        checkCollision(pos, radius) {
+        // feetY — высота ног игрока. Ящик, который ниже ног, движению не мешает:
+        // именно поэтому на ящик можно запрыгнуть и ходить по нему сверху.
+        checkCollision(pos, radius, feetY = 0) {
             // Проверка стен (арена 40x40, стены на +/-20)
             const limit = 19.0;
             if (Math.abs(pos.x) > limit || Math.abs(pos.z) > limit) {
@@ -162,6 +169,9 @@ export function createArena(scene) {
             // Проверка пересечения со стенами и ящиками
             for (let i = 0; i < colliders.length; i++) {
                 const c = colliders[i];
+                // Ящик ниже ног — по нему идём, а не упираемся в него
+                if (c.max.y <= feetY + 0.1) continue;
+
                 // Проверяем пересечение сферы игрока с AABB коробкой объекта
                 const closestX = Math.max(c.min.x, Math.min(pos.x, c.max.x));
                 const closestZ = Math.max(c.min.z, Math.min(pos.z, c.max.z));
