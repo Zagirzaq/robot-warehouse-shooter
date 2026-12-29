@@ -1,0 +1,158 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #050505;
+    color: #fff;
+}
+
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(5, 5, 10, 0.85);
+    z-index: 10;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.menu-box {
+    background: rgba(20, 20, 30, 0.9);
+    border: 2px solid #00ffcc;
+    padding: 40px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 0 20px rgba(0, 255, 204, 0.4);
+    max-width: 500px;
+    width: 90%;
+}
+
+.menu-box h1 {
+    color: #00ffcc;
+    margin-bottom: 15px;
+    letter-spacing: 2px;
+}
+
+.menu-box p {
+    color: #ccc;
+    margin-bottom: 20px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.controls-info {
+    background: rgba(10, 10, 15, 0.6);
+    border: 1px solid #333;
+    padding: 15px;
+    border-radius: 6px;
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+.controls-info h3 {
+    color: #ffaa00;
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+.controls-info p {
+    margin-bottom: 5px;
+    font-size: 13px;
+    color: #aaa;
+}
+
+button {
+    background: #00ffcc;
+    color: #000;
+    border: none;
+    padding: 12px 30px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    letter-spacing: 1px;
+}
+
+button:hover {
+    background: #00b388;
+    box-shadow: 0 0 10px #00ffcc;
+    transform: scale(1.05);
+}
+
+#hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+}
+
+#crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 24px;
+    color: rgba(0, 255, 204, 0.7);
+    font-weight: bold;
+}
+
+#stats {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid #00ffcc;
+    padding: 15px 25px;
+    border-radius: 8px;
+    font-size: 18px;
+    letter-spacing: 1px;
+}
+
+#stats div {
+    margin-bottom: 5px;
+}
+
+#stats span {
+    color: #00ffcc;
+    font-weight: bold;
+}
+
+#reload-msg {
+    color: #ffaa00;
+    font-size: 14px;
+}
+
+#damage-flash {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 0, 0, 0.35);
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+#damage-flash.active {
+    opacity: 1;
+}

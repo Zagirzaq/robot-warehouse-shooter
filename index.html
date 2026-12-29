@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Стрелялка: Склад роботов</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Подключение Three.js и PointerLockControls через закрепленные версии в importmap -->
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+    </script>
+</head>
+<body>
+    <!-- Стартовый экран -->
+    <div id="start-screen" class="screen">
+        <div class="menu-box">
+            <h1>СКЛАД РОБОТОВ</h1>
+            <p>Ночная операция по зачистке территории от взбунтовавшихся роботов.</p>
+            <div class="controls-info">
+                <h3>Управление:</h3>
+                <p><b>W, A, S, D</b> — Движение</p>
+                <p><b>Shift</b> — Бег</p>
+                <p><b>Пробел</b> — Прыжок</p>
+                <p><b>Мышь</b> — Обзор</p>
+                <p><b>ЛКМ</b> — Стрельба</p>
+                <p><b>R</b> — Перезарядка</p>
+                <p><b>ESC</b> — Пауза</p>
+            </div>
+            <button id="start-btn">НАЧАТЬ ИГРУ</button>
+        </div>
+    </div>
+
+    <!-- Экран паузы -->
+    <div id="pause-screen" class="screen hidden">
+        <div class="menu-box">
+            <h1>ПАУЗА</h1>
+            <p>Игра приостановлена.</p>
+            <button id="resume-btn">ПРОДОЛЖИТЬ</button>
+        </div>
+    </div>
+
+    <!-- Экран GameOver -->
+    <div id="gameover-screen" class="screen hidden">
+        <div class="menu-box">
+            <h1>ИГРА ОКОНЧЕНА</h1>
+            <p id="gameover-stats">Счет: 0<br>Рекорд: 0</p>
+            <button id="restart-btn">ЕЩЁ РАЗ</button>
+        </div>
+    </div>
+
+    <!-- HUD (Интерфейс в игре) -->
+    <div id="hud" class="hidden">
+        <div id="crosshair">+</div>
+        <div id="stats">
+            <div>Здоровье: <span id="hp-val">100</span></div>
+            <div>Патроны: <span id="ammo-val">30</span>/30 <span id="reload-msg"></span></div>
+            <div>Волна: <span id="wave-val">1</span></div>
+            <div>Счет: <span id="score-val">0</span></div>
+        </div>
+    </div>
+
+    <!-- Красная вспышка при уроне -->
+    <div id="damage-flash" class="hidden"></div>
+
+    <!-- Главный игровой модуль -->
+    <script type="module" src="js/game.js"></script>
+</body>
+</html>
