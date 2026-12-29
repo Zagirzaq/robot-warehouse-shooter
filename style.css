@@ -20,8 +20,10 @@ body, html {
     width: 100%;
     height: 100%;
     display: flex;
-    justify-content: center;
-    align-items: center;
+    /* Прокрутка нужна для крошечного окна: без неё меню выше экрана, и кнопка
+       «НАЧАТЬ ИГРУ» уезжает за нижний край — игру невозможно запустить. */
+    overflow-y: auto;
+    padding: 16px;
     background: rgba(5, 5, 10, 0.85);
     z-index: 10;
 }
@@ -39,6 +41,93 @@ body, html {
     box-shadow: 0 0 20px rgba(0, 255, 204, 0.4);
     max-width: 500px;
     width: 90%;
+    /* auto-отступы центрируют меню и при этом не мешают прокрутке, когда не влезает */
+    margin: auto;
+}
+
+/* Предупреждение для телефонов и планшетов: показываем только там, где нет мыши */
+#touch-warning {
+    display: none;
+    color: #ffaa00;
+    border: 1px solid #ffaa00;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    margin-bottom: 15px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    #touch-warning {
+        display: block;
+    }
+}
+
+/* Низкое окно: ужимаем отступы и шрифты */
+@media (max-height: 700px) {
+    .menu-box {
+        padding: 20px 16px;
+    }
+    .menu-box h1 {
+        font-size: 22px;
+        margin-bottom: 8px;
+    }
+    #start-desc {
+        font-size: 12px;
+        margin-bottom: 10px;
+    }
+    .controls-info {
+        padding: 10px;
+        margin-bottom: 12px;
+    }
+    .controls-info h3 {
+        font-size: 13px;
+        margin-bottom: 5px;
+    }
+    .controls-info p {
+        font-size: 11px;
+        margin-bottom: 3px;
+    }
+    button {
+        padding: 10px 20px;
+        font-size: 14px;
+    }
+    #touch-warning {
+        font-size: 12px;
+        padding: 8px;
+        margin-bottom: 10px;
+    }
+}
+
+/* Совсем низкое окно: список управления собираем в компактную строку,
+   иначе меню выше экрана и кнопка «НАЧАТЬ ИГРУ» уезжает под нижний край */
+@media (max-height: 460px) {
+    .screen {
+        padding: 10px;
+    }
+    .menu-box {
+        padding: 14px;
+    }
+    .menu-box h1 {
+        font-size: 20px;
+        margin-bottom: 6px;
+    }
+    #start-desc {
+        display: none;
+    }
+    .controls-info {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 2px 14px;
+        padding: 8px;
+    }
+    .controls-info h3 {
+        display: none;
+    }
+    .controls-info p {
+        margin-bottom: 0;
+    }
 }
 
 .menu-box h1 {
