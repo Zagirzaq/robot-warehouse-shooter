@@ -4,9 +4,13 @@ export function createEnemies(scene, arena) {
     let enemies = [];
     let wave = 1;
     let score = 0;
-    let nextWaveTimer = 0;
     let maxEnemiesPerWave = 12;
     let enemiesInWave = 3;
+    // Перерыв между волнами в секундах (требование задания — пять).
+    const waveBreakTime = 5.0;
+    let nextWaveTimer = waveBreakTime;
+    // Таймеры отложенного появления роботов: нужны, чтобы уметь их отменять.
+    let spawnTimers = [];
 
     // Материалы врага-робота
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xaa3333, roughness: 0.4, metalness: 0.7 });
@@ -89,28 +93,34 @@ export function createEnemies(scene, arena) {
     }
 
     function startWave() {
+        // Сначала гасим невыполненные появления прошлой волны, иначе они «догонят»
+        // игру после перезапуска и роботов станет больше, чем должно быть.
+        spawnTimers.forEach(id => clearTimeout(id));
+        spawnTimers = [];
+
         for (let i = 0; i < enemiesInWave; i++) {
-            setTimeout(() => {
+            spawnTimers.push(setTimeout(() => {
                 const pos = getSpawnPosition();
                 spawnEnemy(pos.x, pos.z);
-            }, i * 500);
+            }, i * 500));
         }
     }
 
     function update(delta, playerPos, playerCollider) {
-        // Обновление счетчика следующей волны
-        if (enemies.length === 0 && nextWaveTimer > 0) {
+        // Волны. Пока арена пуста — идёт перерыв перед следующей волной. Как только
+        // роботы появились, отсчёт перерыва начинается заново: так он честно считается
+        // от момента зачистки и не может «зависнуть» в минусе, как было раньше.
+        if (enemies.length === 0) {
             nextWaveTimer -= delta;
             if (nextWaveTimer <= 0) {
                 wave++;
-                enemiesInWave = Math.min(3 + wave * 2, maxEnemiesPerWave);
+                // Волна 1 — три робота, каждая следующая на два больше, но не больше 12
+                enemiesInWave = Math.min(3 + (wave - 1) * 2, maxEnemiesPerWave);
                 startWave();
+                nextWaveTimer = waveBreakTime;
             }
-        }
-
-        // Проверка, нужно ли начинать новую волну
-        if (enemies.length === 0 && nextWaveTimer === 0) {
-            nextWaveTimer = 5.0;
+        } else {
+            nextWaveTimer = waveBreakTime;
         }
 
         // Обновление каждого врага
@@ -231,8 +241,10 @@ export function createEnemies(scene, arena) {
         enemies = [];
         wave = 1;
         score = 0;
-        nextWaveTimer = 0;
         enemiesInWave = 3;
+        nextWaveTimer = waveBreakTime;
+        // Новая игра начинается сразу с первой волны — три робота, а не пустая арена
+        startWave();
     }
 
     // Начинаем первую волну
