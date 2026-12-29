@@ -169,10 +169,10 @@ function animate() {
         // Обновление оружия
         weapon.update(delta);
 
-        // Обновление врагов и проверка столкновений с игроком
-        const playerTookDamage = enemyManager.update(delta, player.getPosition(), player.getCollider());
-        if (playerTookDamage) {
-            player.damage(10);
+        // Обновление врагов и проверка попаданий по игроку
+        const playerHits = enemyManager.update(delta, player.getPosition(), player.getCollider());
+        if (playerHits > 0) {
+            player.damage(10 * playerHits);
             
             // Красная вспышка экрана при уроне
             damageFlash.classList.add('active');

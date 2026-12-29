@@ -12,6 +12,18 @@ export function createEnemies(scene, arena) {
     // Таймеры отложенного появления роботов: нужны, чтобы уметь их отменять.
     let spawnTimers = [];
 
+    // Стрельба робота: полсекунды целится (глаз светится — это предупреждение игроку),
+    // потом выстрел и две секунды перезарядки. Урон за одно попадание задаёт игра — 10.
+    const aimTime = 0.5;
+    const shotCooldownTime = 2.0;
+    const shootingRange = 25.0;
+
+    // Чем ближе робот, тем выше шанс попасть. Урон всегда один и тот же — 10.
+    const closeRange = 8.0;      // ближе 8 м — попадает всегда
+    const midRange = 16.0;       // от 8 до 16 м — половина выстрелов
+    const midHitChance = 0.5;
+    const farHitChance = 0.25;   // дальше 16 м — четверть выстрелов
+
     // Материалы врага-робота
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xaa3333, roughness: 0.4, metalness: 0.7 });
     const headMat = new THREE.MeshStandardMaterial({ color: 0xcc6600, roughness: 0.3, metalness: 0.8 });
@@ -64,7 +76,6 @@ export function createEnemies(scene, arena) {
             shootCooldown: 0,
             shootPrepTime: 0,
             canSeePlayer: false,
-            isShooting: false,
             isDead: false
         });
     }
@@ -107,6 +118,9 @@ export function createEnemies(scene, arena) {
     }
 
     function update(delta, playerPos, playerCollider) {
+        // Сколько попаданий по игроку случилось за этот кадр: игра отнимет по 10 за каждое
+        let playerHits = 0;
+
         // Волны. Пока арена пуста — идёт перерыв перед следующей волной. Как только
         // роботы появились, отсчёт перерыва начинается заново: так он честно считается
         // от момента зачистки и не может «зависнуть» в минусе, как было раньше.
@@ -159,39 +173,37 @@ export function createEnemies(scene, arena) {
             // Поворот к игроку
             enemy.mesh.lookAt(playerPos.x, enemyPos.y, playerPos.z);
 
-            // Если видит игрока — подготовка к выстрелу
-            if (playerVisible && distanceToPlayer < 25) {
-                enemy.canSeePlayer = true;
-                enemy.shootPrepTime += delta;
+            const seesPlayer = playerVisible && distanceToPlayer < shootingRange;
+            enemy.canSeePlayer = seesPlayer;
 
-                if (enemy.shootPrepTime >= 0.5) {
-                    enemy.isShooting = true;
-                    enemy.shootCooldown = 2.0;
-                    enemy.shootPrepTime = 0;
-                }
-            } else {
-                enemy.canSeePlayer = false;
-                enemy.shootPrepTime = 0;
-            }
-
-            // Анимация свечения глаз перед выстрелом
-            if (enemy.shootPrepTime > 0.3) {
-                const eye = enemy.mesh.children[2]; // Глаз
-                eye.material = eyeGlowMat;
-            } else {
-                const eye = enemy.mesh.children[2]; // Глаз
-                eye.material = eyeMat;
-            }
-
-            // Выстрел и перезарядка
             if (enemy.shootCooldown > 0) {
                 enemy.shootCooldown -= delta;
             }
 
-            if (enemy.isShooting && enemy.shootCooldown <= 0) {
-                enemy.isShooting = false;
-                // Враг выстрелил (в реальной игре здесь была бы логика выстрела)
+            // Целится только тот, кто видит игрока и уже перезарядился
+            if (seesPlayer && enemy.shootCooldown <= 0) {
+                enemy.shootPrepTime += delta;
+
+                if (enemy.shootPrepTime >= aimTime) {
+                    enemy.shootPrepTime = 0;
+                    enemy.shootCooldown = shotCooldownTime;
+
+                    // Чем дальше робот, тем хуже он попадает
+                    let hitChance = 1.0;
+                    if (distanceToPlayer > midRange) hitChance = farHitChance;
+                    else if (distanceToPlayer > closeRange) hitChance = midHitChance;
+
+                    if (Math.random() < hitChance) {
+                        playerHits++;   // попадание: игра отнимет 10 здоровья
+                    }
+                }
+            } else {
+                enemy.shootPrepTime = 0;
             }
+
+            // Глаз светится всё время, пока робот целится — предупреждение игроку
+            const eye = enemy.mesh.children[2];
+            eye.material = enemy.shootPrepTime > 0 ? eyeGlowMat : eyeMat;
 
             // Движение к игроку, если не видит или далеко
             if (!enemy.canSeePlayer || distanceToPlayer > 15) {
@@ -199,6 +211,8 @@ export function createEnemies(scene, arena) {
                 enemyPos.addScaledVector(dirToPlayer, enemy.speed * delta);
             }
         });
+
+        return playerHits;
     }
 
     function checkHit(hitMesh) {
