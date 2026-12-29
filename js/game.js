@@ -28,6 +28,8 @@ const ammoVal = document.getElementById('ammo-val');
 const reloadMsg = document.getElementById('reload-msg');
 const waveVal = document.getElementById('wave-val');
 const scoreVal = document.getElementById('score-val');
+const bossBar = document.getElementById('boss-bar');
+const bossFill = document.getElementById('boss-fill');
 
 // Рекорды
 let highScore = localStorage.getItem('robotShooterHighScore') || 0;
@@ -185,9 +187,9 @@ function animate() {
         weapon.update(delta);
 
         // Обновление врагов и проверка попаданий по игроку
-        const playerHits = enemyManager.update(delta, player.getPosition(), player.getCollider());
-        if (playerHits > 0) {
-            player.damage(10 * playerHits);
+        const playerDamage = enemyManager.update(delta, player.getPosition(), player.getCollider());
+        if (playerDamage > 0) {
+            player.damage(playerDamage);
             
             // Красная вспышка экрана при уроне
             damageFlash.classList.add('active');
@@ -200,6 +202,15 @@ function animate() {
         reloadMsg.textContent = weapon.isReloading() ? ' (перезарядка...)' : '';
         waveVal.textContent = enemyManager.getWave();
         scoreVal.textContent = enemyManager.getScore();
+
+        // Полоска здоровья босса
+        const bossInfo = enemyManager.getBoss();
+        if (bossInfo) {
+            bossBar.classList.remove('hidden');
+            bossFill.style.width = (bossInfo.health / bossInfo.maxHealth * 100) + '%';
+        } else {
+            bossBar.classList.add('hidden');
+        }
 
         // Проверка условия поражения (здоровье кончилось)
         if (player.getHealth() <= 0) {
