@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 
 export function createPlayer(camera, controls, arena) {
-    camera.position.set(0, 1.6, 15);
+    // Точка старта: свободное место у южной стены, 1.5 м от ящика в (0, 14).
+    // Раньше здесь было (0, 1.6, 15) — ровно на краю этого ящика: проверка столкновений
+    // не учитывает высоту, поэтому игрок не мог сдвинуться ни на шаг.
+    const spawnPoint = new THREE.Vector3(0, 1.6, 16.5);
+    camera.position.copy(spawnPoint);
 
     let health = 100;
     const playerRadius = 0.5;
@@ -136,7 +140,7 @@ export function createPlayer(camera, controls, arena) {
 
         reset() {
             health = 100;
-            camera.position.set(0, 1.6, 15);
+            camera.position.copy(spawnPoint);
             velocity.set(0, 0, 0);
             verticalVelocity = 0;
             currentHeight = playerHeight;
