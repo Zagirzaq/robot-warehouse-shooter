@@ -22,7 +22,6 @@ const startBtn = document.getElementById('start-btn');
 const resumeBtn = document.getElementById('resume-btn');
 const restartBtn = document.getElementById('restart-btn');
 const gameoverTitle = document.getElementById('gameover-title');
-const gameoverText = document.getElementById('gameover-text');
 const gameoverStats = document.getElementById('gameover-stats');
 const hpVal = document.getElementById('hp-val');
 const ammoVal = document.getElementById('ammo-val');
