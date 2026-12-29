@@ -32,6 +32,21 @@ const scoreVal = document.getElementById('score-val');
 // Рекорды
 let highScore = localStorage.getItem('robotShooterHighScore') || 0;
 
+// Захват мыши с повтором. Chrome отказывает, если игрок только что вышел из режима по Esc:
+// запрет держится около секунды. Ждём его и пробуем снова, иначе кнопка «Продолжить» и
+// «Ещё раз» выглядят мёртвыми, а каждая неудачная попытка пишет ошибку в консоль.
+// Функция на уровне модуля: её вызывает и restartGame(), который объявлен вне init().
+function requestMouseLock(attempt = 0) {
+    const result = renderer.domElement.requestPointerLock();
+    if (result && typeof result.catch === 'function') {
+        result.catch(() => {
+            if (attempt >= 8) return;
+            const delay = attempt === 0 ? 1200 : 250;
+            setTimeout(() => requestMouseLock(attempt + 1), delay);
+        });
+    }
+}
+
 function init() {
     // 1. Сцена и камера
     scene = new THREE.Scene();
@@ -56,20 +71,6 @@ function init() {
     player = createPlayer(camera, controls, arena);
     enemyManager = createEnemies(scene, arena);
     weapon = createWeapon(camera, scene, arena, enemyManager);
-
-    // Захват мыши с повтором. Chrome отказывает, если игрок только что вышел из режима
-    // по Esc: запрет держится около секунды. Ждём его и пробуем снова, иначе кнопка
-    // «Продолжить» выглядит мёртвой, а каждая неудачная попытка пишет ошибку в консоль.
-    function requestMouseLock(attempt = 0) {
-        const result = renderer.domElement.requestPointerLock();
-        if (result && typeof result.catch === 'function') {
-            result.catch(() => {
-                if (attempt >= 8) return;
-                const delay = attempt === 0 ? 1200 : 250;
-                setTimeout(() => requestMouseLock(attempt + 1), delay);
-            });
-        }
-    }
 
     // 5. Обработчики событий UI
     startBtn.addEventListener('click', () => {
